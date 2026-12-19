@@ -279,6 +279,9 @@ const Gcode = (() => {
 
   /**
    * Dimensiones en mm de lo que hay en la cama. Cadena de alternativas:
+   *  0. OBJECTS_BOUNDING — Creality Print ≥7.3: solo las piezas. Va primero
+   *     porque en multicolor MINX/MAXX también abarcan la torre de purga
+   *     (WIPE_TOWER_BOUNDING) y la pieza parecería mucho más grande.
    *  1. MINX/MAXX/… — las declara Creality Print en su cabecera.
    *  2. Caja envolvente de los polígonos de EXCLUDE_OBJECT_DEFINE, que ambos
    *     laminadores emiten con el contorno real de cada objeto. Contrastado
@@ -293,6 +296,13 @@ const Gcode = (() => {
     });
 
     const alturaDeclarada = _numero(_deLaCabecera(b, "max_z_height"));
+
+    // "minX,minY,minZ,maxX,maxY,maxZ" — coma como separador, punto decimal.
+    const ob = String(_deLaCabecera(b, "OBJECTS_BOUNDING") || "")
+      .split(",").map(s => parseFloat(s));
+    if (ob.length === 6 && ob.every(n => !isNaN(n))) {
+      return { x: ob[3] - ob[0], y: ob[4] - ob[1], z: ob[5] - ob[2], fuente: "OBJECTS_BOUNDING" };
+    }
 
     if (lim.MINX !== undefined && lim.MAXX !== undefined &&
         lim.MINY !== undefined && lim.MAXY !== undefined) {
